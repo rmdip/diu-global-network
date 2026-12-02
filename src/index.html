@@ -59,10 +59,36 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* Panel */
 .panel{position:relative;z-index:4;min-width:0;height:100%;overflow-y:auto;background:linear-gradient(180deg,rgba(11,20,48,.92),rgba(6,11,24,.96));border-left:1px solid var(--line);padding-block:20px 28px;padding-left:22px;padding-right:max(22px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
-.stat b{display:block;font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.stat span{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.stat{padding:9px 10px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.stat b{display:block;font-family:var(--display);font-size:25px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.view-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.view-tab{font:inherit;font-size:12px;font-weight:600;padding:8px 5px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.025);color:var(--muted);cursor:pointer}
+.view-tab.is-active{color:var(--accent);border-color:rgba(255,181,71,.55);background:rgba(255,181,71,.09)}
+.dashboard-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.025)}
+.dash-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dash-heading h2{margin:0 0 12px}
+.dash-heading span{font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--home)}
+.dash-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dash-columns h3,.dashboard-card h3{font-family:var(--display);font-size:13px;margin:2px 0 8px}
+.dash-bars{display:flex;flex-direction:column;gap:9px;min-width:0}
+.dash-row{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dash-row-meta{display:flex;justify-content:space-between;gap:6px;font-size:11px}
+.dash-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.dash-count{font-family:var(--mono);font-size:10px;color:var(--accent);flex:none}
+.dash-track{height:4px;border-radius:5px;overflow:hidden;background:var(--line)}
+.dash-track i{height:100%;display:block;border-radius:5px;background:var(--accent)}
+.dash-note,.wa-privacy-note{font-size:11px;color:var(--muted);margin:10px 0 0}
+.bd-summary{display:flex;justify-content:space-between;gap:8px;margin:4px 0 14px;font-family:var(--mono);font-size:10px;color:var(--home)}
+.bd-members{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:8px}
+.bd-person{border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
+.bd-person .who{font-weight:600;font-size:13px}
+.bd-person .meta{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.wa-link{display:inline-flex;align-items:center;justify-self:start;grid-column:1/-1;color:var(--home);font-size:11px;text-decoration:none}
+.wa-link:hover{text-decoration:underline}
+.consent{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.4;color:var(--muted);margin-top:5px}
+.consent input{width:auto;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 h2{font-family:var(--display);font-weight:700;font-size:18px;margin:0 0 10px;letter-spacing:-.01em}
 h2 small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);margin-left:6px;letter-spacing:.04em}
 
@@ -122,6 +148,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
   .brand p{display:none}
   .legend{bottom:12px}
 }
+@media (max-width:520px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-columns{grid-template-columns:1fr}
+}
 @media (max-width:420px){ form{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
 </style>
@@ -144,10 +174,35 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
     <div class="stats">
       <div class="stat"><b id="sMembers">0</b><span>Members</span></div>
       <div class="stat"><b id="sCountries">0</b><span>Countries</span></div>
-      <div class="stat"><b id="sDepts">0</b><span>Departments</span></div>
+      <div class="stat"><b id="sStudents">0</b><span>Students</span></div>
+      <div class="stat"><b id="sAlumni">0</b><span>Alumni</span></div>
     </div>
 
     <p class="bn">আপনি DIU থেকে এখন কোন দেশে আছেন? দেশ, Department আর Graduation Year দিয়ে গ্লোবে আপনার পিন বসান।</p>
+
+    <nav class="view-nav" aria-label="Explore the DIU community">
+      <button class="view-tab is-active" type="button" id="dashboardTab" aria-pressed="true">Dashboard</button>
+      <button class="view-tab" type="button" id="bangladeshTab" aria-pressed="false">Bangladesh</button>
+      <button class="view-tab" type="button" id="worldTab" aria-pressed="false">World map</button>
+    </nav>
+
+    <section class="dashboard-card" id="dashboardSection">
+      <div class="dash-heading"><h2>Global dashboard</h2><span>Approved members</span></div>
+      <div class="dash-columns">
+        <div><h3>Top countries</h3><div class="dash-bars" id="dashCountries"></div></div>
+        <div><h3>Departments</h3><div class="dash-bars" id="dashDepartments"></div></div>
+      </div>
+      <p class="dash-note">Statistics update from approved member profiles.</p>
+    </section>
+
+    <section class="dashboard-card" id="bangladeshSection" hidden>
+      <div class="dash-heading"><h2>Bangladesh community</h2><span>Local view</span></div>
+      <div class="bd-summary"><span id="bdMemberCount">0 approved members</span><span id="bdCityCount">0 cities</span></div>
+      <h3>City breakdown</h3>
+      <div class="dash-bars" id="bdCities"></div>
+      <h3 style="margin-top:16px">Members currently in Bangladesh</h3>
+      <ul class="bd-members" id="bdMembers"></ul>
+    </section>
 
     <section class="card join" id="joinCard">
       <h2 id="joinTitle">Add your pin</h2>
@@ -165,6 +220,12 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);ou
         </div>
         <div class="field full"><label for="fWhat">Doing there <span style="opacity:.6">(optional)</span></label><input id="fWhat" maxlength="80" placeholder="e.g. MSc at TU Munich · Software Engineer at …"></div>
         <div class="field full"><label for="fLink">LinkedIn or profile link <span style="opacity:.6">(optional)</span></label><input id="fLink" type="url" maxlength="200" placeholder="https://linkedin.com/in/…"></div>
+        <div class="field full">
+          <label for="fWhatsapp">WhatsApp number <span style="opacity:.6">(optional)</span></label>
+          <input id="fWhatsapp" type="tel" inputmode="tel" maxlength="25" placeholder="+8801XXXXXXXXX" autocomplete="tel">
+          <p class="wa-privacy-note">Optional. If added and your pin is approved, this number can be seen publicly. Use a number you are comfortable sharing.</p>
+          <label class="consent" for="fWhatsappConsent"><input id="fWhatsappConsent" type="checkbox"> I agree to show this WhatsApp number publicly on my profile.</label>
+        </div>
         <div class="actions">
           <button class="btn primary" type="submit" id="saveBtn">Pin me on the globe</button>
           <button class="btn ghost" type="button" id="removeBtn" hidden>Remove my pin</button>
@@ -330,14 +391,115 @@ function filtered() {
   const d = $("filterDept").value, r = $("filterRole").value;
   return entries.filter(e => (!d || e.dept === d) && (!r || e.role === r));
 }
+function renderBarList(targetId, pairs, emptyText, limit = 6) {
+  const host = $(targetId);
+  host.replaceChildren();
+  if (!pairs.length) {
+    host.append(el("p", "empty", emptyText));
+    return;
+  }
+  const max = Math.max(1, pairs[0][1]);
+  for (const [label, count] of pairs.slice(0, limit)) {
+    const row = el("div", "dash-row");
+    const meta = el("div", "dash-row-meta");
+    meta.append(el("span", "dash-label", label), el("strong", "dash-count", String(count)));
+    const track = el("div", "dash-track"), fill = el("i");
+    fill.style.width = (100 * count / max) + "%";
+    track.append(fill);
+    row.append(meta, track);
+    host.append(row);
+  }
+}
+
+function renderDashboard() {
+  const students = entries.filter(e => e.role === "student").length;
+  const alumni = entries.filter(e => e.role === "alumni").length;
+  $("sMembers").textContent = String(entries.length);
+  $("sCountries").textContent = String(new Set(entries.map(e => e.country)).size);
+  $("sStudents").textContent = String(students);
+  $("sAlumni").textContent = String(alumni);
+
+  const countryCounts = new Map(), departmentCounts = new Map();
+  for (const member of entries) {
+    countryCounts.set(member.country, (countryCounts.get(member.country) || 0) + 1);
+    departmentCounts.set(member.dept, (departmentCounts.get(member.dept) || 0) + 1);
+  }
+  const countries = [...countryCounts].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  const departments = [...departmentCounts].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  renderBarList("dashCountries", countries, "No approved members yet.");
+  renderBarList("dashDepartments", departments, "No department data yet.");
+}
+
+function renderBangladesh() {
+  const members = entries.filter(e => e.country === "Bangladesh")
+    .sort((a,b) => (a.city || "zz").localeCompare(b.city || "zz") || a.name.localeCompare(b.name));
+  const cities = new Map();
+  for (const member of members) {
+    const city = (member.city || "").trim() || "City not provided";
+    cities.set(city, (cities.get(city) || 0) + 1);
+  }
+  const cityPairs = [...cities].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+  $("bdMemberCount").textContent = members.length + (members.length === 1 ? " approved member" : " approved members");
+  $("bdCityCount").textContent = cities.size + (cities.size === 1 ? " city" : " cities");
+  renderBarList("bdCities", cityPairs, "No approved Bangladesh members yet.", 8);
+
+  const list = $("bdMembers");
+  list.replaceChildren();
+  if (!members.length) {
+    list.append(el("li", "empty", "No approved members currently listed in Bangladesh yet."));
+    return;
+  }
+  for (const member of members) {
+    const item = el("li", "bd-person");
+    item.append(el("span", "who", member.name || "DIU member"));
+    item.append(el("span", "chip " + (member.role === "student" ? "stu" : "alum"), member.role === "student" ? "Student" : "Alumni"));
+    const details = [member.city || "City not provided", member.dept, member.year ? (member.role === "student" ? "Expected " + member.year : "Class of " + member.year) : null].filter(Boolean).join(" · ");
+    item.append(el("span", "meta", details));
+    appendWhatsAppLink(item, member);
+    list.append(item);
+  }
+}
+
+function setExploreView(mode) {
+  $("dashboardSection").hidden = mode !== "dashboard";
+  $("bangladeshSection").hidden = mode !== "bangladesh";
+  for (const [id, active] of [
+    ["dashboardTab", mode === "dashboard"],
+    ["bangladeshTab", mode === "bangladesh"],
+    ["worldTab", mode === "world"]
+  ]) {
+    $(id).classList.toggle("is-active", active);
+    $(id).setAttribute("aria-pressed", String(active));
+  }
+}
+
+$("dashboardTab").onclick = () => {
+  setExploreView("dashboard");
+  selected = null;
+  rebuild();
+};
+$("bangladeshTab").onclick = () => {
+  setExploreView("bangladesh");
+  $("filterDept").value = "";
+  $("filterRole").value = "";
+  selected = "Bangladesh";
+  rebuild();
+  flyTo(DHAKA.lat, DHAKA.lon, 1.72);
+};
+$("worldTab").onclick = () => {
+  setExploreView("world");
+  selected = null;
+  rebuild();
+  controls.autoRotate = false;
+};
+
 function rebuild() {
   const list = filtered();
   const counts = new Map();
   for (const e of list) counts.set(e.country, (counts.get(e.country) || 0) + 1);
 
-  $("sMembers").textContent = entries.length;
-  $("sCountries").textContent = new Set(entries.map(e => e.country)).size;
-  $("sDepts").textContent = new Set(entries.map(e => e.dept)).size;
+  renderDashboard();
+  renderBangladesh();
 
   drawTexture(counts);
 
@@ -367,6 +529,15 @@ function rebuild() {
   renderSelected();
 }
 
+function appendWhatsAppLink(container, member) {
+  if (!member.whatsapp || member.whatsapp_public !== true) return;
+  const a = el("a", "wa-link", "WhatsApp ↗");
+  a.href = "https://wa.me/" + member.whatsapp;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  container.append(a);
+}
+
 function renderSelected() {
   const sec = $("selSection");
   if (!selected) { sec.hidden = true; return; }
@@ -385,6 +556,7 @@ function renderSelected() {
     if (typeof p.link === "string" && p.link.startsWith("https://")) {
       const a = el("a", null, "Profile ↗"); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a);
     }
+    appendWhatsAppLink(li, p);
     ul.append(li);
   }
 }
@@ -468,7 +640,7 @@ function tick(now) {
 // ---------- backend (Supabase REST) ----------
 const SB_URL = "https://hdylezsprjifnvhpxuno.supabase.co";
 const SB_KEY = "sb_publishable_JBBjIB0Zu1GK92uwwXvM6w_t5_6IbrI";
-const COLS = "id,name,country,city,dept,year,role,what,link,updated_at";
+const COLS = "id,name,country,city,dept,year,role,what,link,whatsapp,whatsapp_public,updated_at";
 let token = null;
 try { token = localStorage.getItem("diu-pin-token"); } catch {}
 function newToken() { const a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
@@ -504,6 +676,8 @@ function fillForm() {
   form.dataset.filled = m.id;
   $("fName").value = m.name || ""; $("fCountry").value = m.country || ""; $("fCity").value = m.city || "";
   $("fDept").value = m.dept || ""; $("fYear").value = m.year || ""; $("fWhat").value = m.what || ""; $("fLink").value = m.link || "";
+  $("fWhatsapp").value = m.whatsapp ? "+" + m.whatsapp : "";
+  $("fWhatsappConsent").checked = Boolean(m.whatsapp && m.whatsapp_public);
   (m.role === "student" ? $("rStu") : $("rAlum")).checked = true;
 }
 function lockForm(note) {
@@ -518,10 +692,29 @@ form.addEventListener("submit", async e => {
   if ($("fYear").value && !(yr >= 2003 && yr <= 2035)) { setMsg("Graduation year should be between 2003 and 2035.", true); return; }
   let link = $("fLink").value.trim();
   if (link && !link.startsWith("https://")) { setMsg("Profile links need to start with https://", true); return; }
+
+  let whatsapp = $("fWhatsapp").value.trim();
+  let whatsappPublic = $("fWhatsappConsent").checked;
+  if (whatsapp) {
+    let digits = whatsapp.replace(/\D/g, "");
+    if (country === "Bangladesh" && /^01[3-9]\d{8}$/.test(digits)) digits = "88" + digits;
+    else if (digits.startsWith("00")) digits = digits.slice(2);
+    if (!/^[1-9]\d{7,14}$/.test(digits)) {
+      setMsg("Enter WhatsApp with country code, e.g. +8801XXXXXXXXX.", true); return;
+    }
+    if (!whatsappPublic) {
+      setMsg("Tick the public-sharing consent box before adding WhatsApp.", true); return;
+    }
+    whatsapp = digits;
+  } else {
+    whatsapp = "";
+    whatsappPublic = false;
+  }
+
   $("saveBtn").disabled = true; setMsg("Saving…");
   try {
     if (!token) { token = newToken(); try { localStorage.setItem("diu-pin-token", token); } catch {} }
-    myId = await rpc("upsert_pin", { p_token: token, p_student_id: "", p_name: name, p_country: country, p_city: $("fCity").value.trim(), p_dept: dept, p_year: yr || null, p_role: $("rStu").checked ? "student" : "alumni", p_what: $("fWhat").value.trim(), p_link: link });
+    myId = await rpc("upsert_pin", { p_token: token, p_student_id: "", p_name: name, p_country: country, p_city: $("fCity").value.trim(), p_dept: dept, p_year: yr || null, p_role: $("rStu").checked ? "student" : "alumni", p_what: $("fWhat").value.trim(), p_link: link, p_whatsapp: whatsapp, p_whatsapp_public: whatsappPublic });
     ownedPin = await rpc("my_pin", { p_token: token });
     myId = ownedPin && ownedPin.id ? ownedPin.id : myId;
     delete form.dataset.filled;
@@ -574,3 +767,4 @@ boot().catch(() => { $("rankEmpty").textContent = "The map couldn't load. Reload
 
 </body>
 </html>
+<script async data-explicit-opt-in="true" data-deployment-id="dpl_8DZ2oXfdK2HV9qHsygHzDTHJc2uy" src="https://vercel.live/_next-live/feedback/feedback.js"></script>
