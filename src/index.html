@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DIU Global Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hind+Siliguri:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<meta name="description" content="Where in the world is DIU? Daffodil International University students and alumni pin their country, department and graduation year on a 3D globe.">
+<style>
+/* Layout: the globe owns the screen; a glass panel docks right on desktop, stacks under the globe on phones.
+   Deliberately single-theme: a night-side Earth seen from orbit. */
+:root{padding-top:env(safe-area-inset-top,0px);
+  --space:#060b18;
+  --ink:#0b1430;
+  --panel:rgba(12,22,48,.78);
+  --line:rgba(150,180,255,.14);
+  --fg:#e8eeff;
+  --muted:#93a2c8;
+  --land:#1d3a5f;
+  --accent:#ffb547;       /* pin glow, like city lights */
+  --accent-ink:#2a1a00;
+  --home:#3ee0b0;         /* DIU home pin, Dhaka */
+  --danger:#ff7a8a;
+  --display:"Bricolage Grotesque", "Hind Siliguri", system-ui, sans-serif;
+  --body:"Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--space);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--space)}
+
+.app{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+
+.brand{position:absolute;top:20px;left:max(20px,env(safe-area-inset-left,0px));z-index:2;pointer-events:none;max-width:min(560px,calc(100% - 40px))}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--home)}
+.brand h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,4.2vw,52px);line-height:1;margin:.25em 0 .3em;letter-spacing:-.02em;text-wrap:balance}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:0;color:var(--muted);font-size:15px;max-width:46ch}
+
+.legend{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:20px;z-index:2;display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--muted);pointer-events:none}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap;transform:translate(12px,-50%)}
+.tip b{font-family:var(--display);font-weight:700}
+.tip small{display:block;color:var(--muted);font-family:var(--mono);font-size:11px}
+
+.zoom{position:absolute;right:16px;bottom:16px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:18px;cursor:pointer}
+.zoom button:hover{border-color:var(--accent)}
+
+/* Panel */
+.panel{position:relative;z-index:4;min-width:0;height:100%;overflow-y:auto;background:linear-gradient(180deg,rgba(11,20,48,.92),rgba(6,11,24,.96));border-left:1px solid var(--line);padding-block:20px 28px;padding-left:22px;padding-right:max(22px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.stat b{display:block;font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-family:var(--display);font-weight:700;font-size:18px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-family:var(--mono);font-weight:400;font-size:11px;color:var(--muted);margin-left:6px;letter-spacing:.04em}
+
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(255,255,255,.02)}
+.card.join{border-color:rgba(255,181,71,.35);background:rgba(255,181,71,.04)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+label{font-size:12px;color:var(--muted);font-weight:500}
+input,select{width:100%;font:inherit;font-size:14px;color:var(--fg);background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px;cursor:pointer;color:var(--fg);font-size:13px}
+.seg input{width:auto;accent-color:var(--accent)}
+.seg label:has(input:checked){border-color:var(--accent);background:rgba(255,181,71,.08)}
+.actions{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:600;font-size:14px;border-radius:8px;padding:9px 16px;cursor:pointer;border:1px solid transparent}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:var(--line)}
+.btn.ghost:hover{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.msg{font-size:13px;color:var(--home)}
+.msg.err{color:var(--danger)}
+
+.filters{display:flex;gap:8px;margin-bottom:10px}
+.filters select{flex:1}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.rank li button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;text-align:left;background:none;border:0;color:var(--fg);font:inherit;padding:7px 8px;border-radius:8px;cursor:pointer}
+.rank li button:hover,.rank li button[aria-current="true"]{background:rgba(150,180,255,.08)}
+.rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .ct{font-family:var(--mono);font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
+.rank .bar{grid-column:1/-1;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.rank .bar i{display:block;height:100%;background:var(--accent)}
+
+.people{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.person{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px}
+.person .who{font-weight:600}
+.person .meta{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);align-self:start}
+.chip.alum{color:var(--accent);border-color:rgba(255,181,71,.4)}
+.chip.stu{color:var(--home);border-color:rgba(62,224,176,.4)}
+.person a{color:var(--home);font-size:12.5px}
+.person .del{grid-column:1/-1;justify-self:start;font-size:12px;background:none;border:0;color:var(--danger);cursor:pointer;padding:0}
+.empty{color:var(--muted);font-size:13.5px;border:1px dashed var(--line);border-radius:10px;padding:14px;margin:0}
+.selhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
+.bn{font-size:13.5px;color:var(--muted);border-left:2px solid var(--home);padding-left:10px;margin:0}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  #stage{height:62vh;min-height:380px}
+  .panel{height:auto;border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .brand{top:14px}
+  .brand p{display:none}
+  .legend{bottom:12px}
+}
+@media (max-width:420px){ form{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div id="stage" aria-label="Interactive 3D globe of DIU members around the world">
+    <div class="brand">
+      <div class="eyebrow">Daffodil International University · Students &amp; Alumni</div>
+      <h1>Where in the world is <span>DIU?</span></h1>
+      <p>Pin your country, department and graduation year. A map of each other makes higher studies, jobs and guidance abroad easier to find.</p>
+    </div>
+    <div class="legend"><span><i style="background:var(--home)"></i>DIU campus, Dhaka</span><span><i style="background:var(--accent)"></i>DIU members abroad</span><span>Drag to spin · scroll to zoom</span></div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zhome" aria-label="Back to Dhaka" title="Back to Dhaka">⌂</button></div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <aside class="panel">
+    <div class="stats">
+      <div class="stat"><b id="sMembers">0</b><span>Members</span></div>
+      <div class="stat"><b id="sCountries">0</b><span>Countries</span></div>
+      <div class="stat"><b id="sDepts">0</b><span>Departments</span></div>
+    </div>
+
+    <p class="bn">আপনি DIU থেকে এখন কোন দেশে আছেন? দেশ, Department আর Graduation Year দিয়ে গ্লোবে আপনার পিন বসান।</p>
+
+    <section class="card join" id="joinCard">
+      <h2 id="joinTitle">Add your pin</h2>
+      <form id="joinForm" novalidate>
+        <div class="field full"><label for="fName">Name</label><input id="fName" maxlength="60" placeholder="e.g. Tanvir Ahmed" required></div>
+        <div class="field"><label for="fCountry">Country you live in</label><select id="fCountry" required><option value="">Choose…</option></select></div>
+        <div class="field"><label for="fCity">City <span style="opacity:.6">(optional)</span></label><input id="fCity" maxlength="50" placeholder="e.g. Toronto"></div>
+        <div class="field"><label for="fDept">Department</label><select id="fDept" required><option value="">Choose…</option></select></div>
+        <div class="field"><label for="fYear">Graduation year</label><input id="fYear" type="number" inputmode="numeric" min="2003" max="2035" placeholder="e.g. 2022"></div>
+        <div class="field full"><label>I am</label>
+          <div class="seg">
+            <label><input type="radio" name="role" id="rAlum" value="alumni" checked> Alumni</label>
+            <label><input type="radio" name="role" id="rStu" value="student"> Current student</label>
+          </div>
+        </div>
+        <div class="field full"><label for="fWhat">Doing there <span style="opacity:.6">(optional)</span></label><input id="fWhat" maxlength="80" placeholder="e.g. MSc at TU Munich · Software Engineer at …"></div>
+        <div class="field full"><label for="fLink">LinkedIn or profile link <span style="opacity:.6">(optional)</span></label><input id="fLink" type="url" maxlength="200" placeholder="https://linkedin.com/in/…"></div>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="saveBtn">Pin me on the globe</button>
+          <button class="btn ghost" type="button" id="removeBtn" hidden>Remove my pin</button>
+          <span class="msg" id="formMsg" role="status"></span>
+        </div>
+      </form>
+      <p class="note" id="joinNote">Your pin can be edited or removed later from this same browser.</p>
+    </section>
+
+    <section id="selSection" hidden>
+      <div class="selhead"><h2 id="selTitle"></h2><button class="linkbtn" type="button" id="selClear">All countries</button></div>
+      <ul class="people" id="selList"></ul>
+    </section>
+
+    <section id="rankSection">
+      <h2>Countries <small id="rankSub">tap one to see who's there</small></h2>
+      <div class="filters">
+        <select id="filterDept" aria-label="Filter by department"><option value="">All departments</option></select>
+        <select id="filterRole" aria-label="Filter by status"><option value="">Students &amp; alumni</option><option value="alumni">Alumni</option><option value="student">Students</option></select>
+      </div>
+      <ul class="rank" id="rankList"></ul>
+      <p class="empty" id="rankEmpty">No pins yet. The globe lights up a country as soon as someone from DIU adds themselves. Be the first.</p>
+    </section>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+(() => {
+const DHAKA = { lat: 23.8769, lon: 90.3202, name: "Daffodil Smart City, Dhaka" };
+const DEPTS = ["CSE","Software Engineering (SWE)","Computing & Information System (CIS)","Information Technology & Management (ITM)","Multimedia & Creative Technology (MCT)","Robotics & Mechatronics Engineering","EEE","Information & Communication Engineering (ICE)","Civil Engineering","Architecture","Textile Engineering","Pharmacy","Nutrition & Food Engineering","Public Health","Agricultural Science","Environmental Science & Disaster Management","Physical Education & Sports Science","BBA","Accounting","Finance & Banking","Management","Marketing","Real Estate","Tourism & Hospitality Management","Innovation & Entrepreneurship","English","Law","Journalism, Media & Communication","Development Studies","Other"];
+const HIDE = new Set(["Antarctica","Ashmore and Cartier Is.","Siachen Glacier","Fr. S. Antarctic Lands","Heard I. and McDonald Is.","Indian Ocean Ter.","Br. Indian Ocean Ter.","S. Geo. and the Is."]);
+const R = 1;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- state ----------
+let features = [], byName = new Map(), centroids = new Map();
+let entries = [];               // [{id, ...data}]
+let selected = null;            // country name
+let myId = null, isOwner = false;
+
+// ---------- three.js scene ----------
+const stage = $("stage");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearColor(new THREE.Color(css("--space")));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.enablePan = false; controls.minDistance = 1.35; controls.maxDistance = 5;
+controls.rotateSpeed = 0.5; controls.zoomSpeed = 0.7;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+controls.autoRotate = !reduceMotion; controls.autoRotateSpeed = 0.35;
+
+function ll2v(lat, lon, r = R) {
+  const la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
+  return new THREE.Vector3(r * Math.cos(la) * Math.cos(lo), r * Math.sin(la), -r * Math.cos(la) * Math.sin(lo));
+}
+function v2ll(v) { const n = v.clone().normalize(); return { lat: Math.asin(n.y) * 180 / Math.PI, lon: Math.atan2(-n.z, n.x) * 180 / Math.PI }; }
+
+// stars
+{
+  const g = new THREE.BufferGeometry(), N = 2200, p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const v = new THREE.Vector3().randomDirection ? new THREE.Vector3().randomDirection() : new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(); v.multiplyScalar(30 + Math.random() * 30); p.set([v.x, v.y, v.z], i * 3); }
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x9fb4ff, size: 0.09, sizeAttenuation: true, transparent: true, opacity: 0.7 })));
+}
+
+// globe with canvas texture
+const texCanvas = document.createElement("canvas"); texCanvas.width = 4096; texCanvas.height = 2048;
+const tex = new THREE.CanvasTexture(texCanvas);
+tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+const globe = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 96), new THREE.MeshPhongMaterial({ map: tex, shininess: 12, specular: new THREE.Color(0x223355) }));
+scene.add(globe);
+
+// atmosphere glow
+const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.12, 64, 64), new THREE.ShaderMaterial({
+  vertexShader: "varying vec3 vN; void main(){ vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+  fragmentShader: "varying vec3 vN; void main(){ float i = pow(0.68 - dot(vN, vec3(0.0,0.0,1.0)), 3.0); gl_FragColor = vec4(0.35,0.6,1.0,1.0)*i; }",
+  blending: THREE.AdditiveBlending, side: THREE.BackSide, transparent: true
+}));
+scene.add(atmo);
+
+scene.add(new THREE.AmbientLight(0x8899cc, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.65); scene.add(sun);
+
+const markers = new THREE.Group(); scene.add(markers);
+const arcs = new THREE.Group(); scene.add(arcs);
+let comets = [];
+
+// glow sprite texture
+function glowTex(color) {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, color); g.addColorStop(0.25, color); g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const accentGlow = glowTex(css("--accent")), homeGlow = glowTex(css("--home"));
+
+function addPin(lat, lon, color, glow, height, size, name) {
+  const base = ll2v(lat, lon, R), top = ll2v(lat, lon, R + height);
+  const geo = new THREE.BufferGeometry().setFromPoints([base, top]);
+  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spr.position.copy(top); spr.scale.setScalar(size); spr.userData.country = name;
+  markers.add(line, spr);
+}
+
+function addArc(to) {
+  const a = ll2v(DHAKA.lat, DHAKA.lon), b = ll2v(to.lat, to.lon);
+  const dist = a.angleTo(b);
+  const mid = a.clone().add(b).normalize().multiplyScalar(R + 0.12 + dist * 0.22);
+  const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+  const pts = curve.getPoints(80);
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(css("--accent")), transparent: true, opacity: 0.38 }));
+  arcs.add(line);
+  const comet = new THREE.Sprite(new THREE.SpriteMaterial({ map: accentGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  comet.scale.setScalar(0.045); arcs.add(comet);
+  comets.push({ curve, sprite: comet, t: Math.random(), speed: 0.12 / Math.max(dist, 0.3) });
+}
+
+// ---------- map texture ----------
+const proj = d3.geoEquirectangular().scale(4096 / (2 * Math.PI)).translate([2048, 1024]);
+const ctx = texCanvas.getContext("2d");
+const path = d3.geoPath(proj, ctx);
+function drawTexture(counts) {
+  const max = Math.max(1, ...counts.values());
+  ctx.fillStyle = "#0a1a36"; ctx.fillRect(0, 0, 4096, 2048);
+  // graticule
+  ctx.beginPath(); path(d3.geoGraticule10()); ctx.strokeStyle = "rgba(120,160,255,0.10)"; ctx.lineWidth = 1.5; ctx.stroke();
+  for (const f of features) {
+    const n = counts.get(f.properties.name) || 0;
+    ctx.beginPath(); path(f);
+    if (f.properties.name === "Bangladesh") ctx.fillStyle = "#1f6f63";
+    else if (n) { const t = 0.35 + 0.65 * Math.sqrt(n / max); ctx.fillStyle = `rgba(255,181,71,${(0.25 + 0.55 * t).toFixed(3)})`; }
+    else ctx.fillStyle = "#1d3a5f";
+    if (f.properties.name === selected) ctx.fillStyle = "#ffd48a";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(170,200,255,0.35)"; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  tex.needsUpdate = true;
+}
+
+// largest-polygon centroid so places like the USA or France land on the mainland
+function mainCentroid(f) {
+  const g = f.geometry; if (!g) return null;
+  if (g.type === "Polygon") return d3.geoCentroid(f);
+  let best = null, area = -1;
+  for (const coords of g.coordinates) { const p = { type: "Polygon", coordinates: coords }; const a = d3.geoArea(p); if (a > area) { area = a; best = p; } }
+  return d3.geoCentroid(best);
+}
+
+// ---------- rendering of data ----------
+function filtered() {
+  const d = $("filterDept").value, r = $("filterRole").value;
+  return entries.filter(e => (!d || e.dept === d) && (!r || e.role === r));
+}
+function rebuild() {
+  const list = filtered();
+  const counts = new Map();
+  for (const e of list) counts.set(e.country, (counts.get(e.country) || 0) + 1);
+
+  $("sMembers").textContent = entries.length;
+  $("sCountries").textContent = new Set(entries.map(e => e.country)).size;
+  $("sDepts").textContent = new Set(entries.map(e => e.dept)).size;
+
+  drawTexture(counts);
+
+  markers.clear ? markers.clear() : markers.children.slice().forEach(c => markers.remove(c));
+  arcs.children.slice().forEach(c => arcs.remove(c)); comets = [];
+  addPin(DHAKA.lat, DHAKA.lon, new THREE.Color(css("--home")), homeGlow, 0.06, 0.09, "Bangladesh");
+  const max = Math.max(1, ...counts.values());
+  for (const [name, n] of counts) {
+    const c = centroids.get(name); if (!c) continue;
+    if (name !== "Bangladesh") addArc(c);
+    addPin(c.lat, c.lon, new THREE.Color(css("--accent")), accentGlow, 0.03 + 0.09 * Math.sqrt(n / max), 0.05 + 0.04 * Math.sqrt(n / max), name);
+  }
+
+  // ranking
+  const rank = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const ul = $("rankList"); ul.replaceChildren();
+  $("rankEmpty").hidden = rank.length > 0;
+  if (!rank.length && entries.length) $("rankEmpty").textContent = "No one matches these filters yet.";
+  for (const [name, n] of rank) {
+    const li = el("li"), b = el("button"); b.type = "button";
+    b.setAttribute("aria-current", String(name === selected));
+    b.append(el("span", "nm", name), el("span", "ct", n + (n === 1 ? " member" : " members")));
+    const bar = el("span", "bar"), i = el("i"); i.style.width = (100 * n / max) + "%"; bar.append(i); b.append(bar);
+    b.onclick = () => selectCountry(name, true);
+    li.append(b); ul.append(li);
+  }
+  renderSelected();
+}
+
+function renderSelected() {
+  const sec = $("selSection");
+  if (!selected) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const people = filtered().filter(e => e.country === selected).sort((a, b) => (b.year || 0) - (a.year || 0));
+  $("selTitle").textContent = `${selected} · ${people.length}`;
+  const ul = $("selList"); ul.replaceChildren();
+  if (!people.length) { ul.append(el("p", "empty", `No DIU pins in ${selected} yet. If you're there, add yourself above.`)); return; }
+  for (const p of people) {
+    const li = el("li", "person");
+    li.append(el("span", "who", p.name || "DIU member"));
+    li.append(el("span", "chip " + (p.role === "student" ? "stu" : "alum"), p.role === "student" ? "Student" : "Alumni"));
+    const bits = [p.dept, p.year ? (p.role === "student" ? "Expected " + p.year : "Class of " + p.year) : null, p.city].filter(Boolean).join(" · ");
+    li.append(el("span", "meta", bits));
+    if (p.what) li.append(el("span", "meta", p.what));
+    if (typeof p.link === "string" && p.link.startsWith("https://")) {
+      const a = el("a", null, "Profile ↗"); a.href = p.link; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a);
+    }
+    ul.append(li);
+  }
+}
+
+// ---------- camera flight ----------
+let flight = null;
+function flyTo(lat, lon, dist) {
+  const from = camera.position.clone();
+  const d = dist || Math.min(Math.max(from.length(), 2.2), 2.8);
+  const to = ll2v(lat, lon, d);
+  flight = { from, to, t: 0 };
+  controls.autoRotate = false;
+}
+function selectCountry(name, fly) {
+  selected = selected === name && !fly ? null : name;
+  rebuild();
+  const c = centroids.get(name);
+  if (fly && c && selected) flyTo(c.lat, c.lon);
+  if (selected && matchMedia("(max-width:860px)").matches) $("selSection").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+$("selClear").onclick = () => { selected = null; rebuild(); };
+$("filterDept").onchange = $("filterRole").onchange = rebuild;
+$("zin").onclick = () => { camera.position.multiplyScalar(0.85); clampCam(); controls.autoRotate = false; };
+$("zout").onclick = () => { camera.position.multiplyScalar(1.18); clampCam(); };
+$("zhome").onclick = () => flyTo(DHAKA.lat, DHAKA.lon, 2.6);
+function clampCam() { const l = camera.position.length(); camera.position.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, l))); }
+
+// ---------- picking ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $("tip");
+let pending = null, downAt = null;
+function countryAt(evt) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((evt.clientX - r.left) / r.width) * 2 - 1, -((evt.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObject(globe)[0]; if (!hit) return null;
+  const { lat, lon } = v2ll(hit.point);
+  for (const f of features) if (d3.geoContains(f, [lon, lat])) return { name: f.properties.name, x: evt.clientX - r.left, y: evt.clientY - r.top };
+  return { name: null, x: evt.clientX - r.left, y: evt.clientY - r.top };
+}
+renderer.domElement.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse") return;
+  if (pending) return; pending = requestAnimationFrame(() => {
+    pending = null; const c = countryAt(e);
+    if (!c || !c.name || HIDE.has(c.name)) { tip.hidden = true; return; }
+    const n = filtered().filter(x => x.country === c.name).length;
+    tip.replaceChildren(el("b", null, c.name), el("small", null, c.name === "Bangladesh" ? "Home · DIU campus" + (n ? ` · ${n} pinned` : "") : n ? `${n} DIU ${n === 1 ? "member" : "members"} · click to view` : "No pins yet"));
+    tip.style.left = c.x + "px"; tip.style.top = c.y + "px"; tip.hidden = false;
+  });
+});
+renderer.domElement.addEventListener("pointerleave", () => tip.hidden = true);
+renderer.domElement.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; controls.autoRotate = false; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const c = countryAt(e); if (c && c.name && !HIDE.has(c.name)) selectCountry(c.name, false);
+});
+
+// ---------- loop ----------
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 600 ? 55 : 45; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (flight) {
+    flight.t = Math.min(1, flight.t + dt / 1.2);
+    const k = flight.t < .5 ? 2 * flight.t * flight.t : 1 - Math.pow(-2 * flight.t + 2, 2) / 2;
+    const len = THREE.MathUtils.lerp(flight.from.length(), flight.to.length(), k);
+    camera.position.copy(flight.from.clone().normalize().lerp(flight.to.clone().normalize(), k).normalize().multiplyScalar(len));
+    if (flight.t >= 1) flight = null;
+  }
+  if (!reduceMotion) for (const c of comets) { c.t = (c.t + dt * c.speed) % 1; c.sprite.position.copy(c.curve.getPoint(c.t)); c.sprite.material.opacity = Math.sin(c.t * Math.PI); }
+  sun.position.copy(camera.position).add(new THREE.Vector3(1.5, 1.5, 0));
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+
+// ---------- backend (Supabase REST) ----------
+const SB_URL = "https://hdylezsprjifnvhpxuno.supabase.co";
+const SB_KEY = "sb_publishable_JBBjIB0Zu1GK92uwwXvM6w_t5_6IbrI";
+const COLS = "id,name,country,city,dept,year,role,what,link,updated_at";
+let token = null;
+try { token = localStorage.getItem("diu-pin-token"); } catch {}
+function newToken() { const a = new Uint8Array(24); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2, "0")).join(""); }
+async function rpc(fn, body) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) { const e = new Error(await r.text()); e.status = r.status; throw e; }
+  return r.json();
+}
+let loadedOnce = false;
+async function refresh() {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/pins?select=${COLS}&order=updated_at.desc&limit=5000`, { headers: { apikey: SB_KEY } });
+    if (!r.ok) throw new Error(r.status);
+    entries = (await r.json()).filter(e => e.country && byName.has(e.country));
+    loadedOnce = true;
+    if (!entries.length) $("rankEmpty").textContent = "No pins yet. The globe lights up a country as soon as someone from DIU adds themselves. Be the first.";
+    rebuild(); fillForm();
+  } catch {
+    if (!loadedOnce) $("rankEmpty").textContent = "Pins can't be reached right now. They'll appear when the connection returns.";
+  }
+}
+
+// ---------- form ----------
+const form = $("joinForm"), msg = $("formMsg");
+function setMsg(t, err) { msg.textContent = t; msg.className = "msg" + (err ? " err" : ""); }
+function myEntry() { return entries.find(e => e.id === myId); }
+function fillForm() {
+  const m = myEntry();
+  $("joinTitle").textContent = m ? "Your pin" : "Add your pin";
+  $("saveBtn").textContent = m ? "Update my pin" : "Pin me on the globe";
+  $("removeBtn").hidden = !m;
+  if (!m || form.dataset.filled === m.id) return;
+  form.dataset.filled = m.id;
+  $("fName").value = m.name || ""; $("fCountry").value = m.country || ""; $("fCity").value = m.city || "";
+  $("fDept").value = m.dept || ""; $("fYear").value = m.year || ""; $("fWhat").value = m.what || ""; $("fLink").value = m.link || "";
+  (m.role === "student" ? $("rStu") : $("rAlum")).checked = true;
+}
+function lockForm(note) {
+  [...form.elements].forEach(x => x.disabled = true);
+  $("joinNote").hidden = false; $("joinNote").textContent = note;
+}
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("fName").value.trim(), country = $("fCountry").value, dept = $("fDept").value;
+  if (!name || !country || !dept) { setMsg("Add your name, country and department.", true); return; }
+  const yr = parseInt($("fYear").value, 10);
+  if ($("fYear").value && !(yr >= 2003 && yr <= 2035)) { setMsg("Graduation year should be between 2003 and 2035.", true); return; }
+  let link = $("fLink").value.trim();
+  if (link && !link.startsWith("https://")) { setMsg("Profile links need to start with https://", true); return; }
+  $("saveBtn").disabled = true; setMsg("Saving…");
+  try {
+    if (!token) { token = newToken(); try { localStorage.setItem("diu-pin-token", token); } catch {} }
+    myId = await rpc("upsert_pin", { p_token: token, p_student_id: "", p_name: name, p_country: country, p_city: $("fCity").value.trim(), p_dept: dept, p_year: yr || null, p_role: $("rStu").checked ? "student" : "alumni", p_what: $("fWhat").value.trim(), p_link: link });
+    form.dataset.filled = myId;
+    await refresh();
+    setMsg("Saved. You're on the globe.");
+    selected = country; rebuild(); const c = centroids.get(country); if (c) flyTo(c.lat, c.lon);
+  } catch (err) {
+    setMsg(err && err.status === 400 ? "Some details didn't pass the checks. Look over the fields and try again." : "Couldn't save. Check your connection and try again.", true);
+  } finally { $("saveBtn").disabled = false; }
+});
+$("removeBtn").onclick = async () => {
+  const b = $("removeBtn");
+  if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = "Tap again to remove"; return; }
+  b.disabled = true;
+  try { await rpc("delete_pin", { p_token: token }); myId = null; form.reset(); delete form.dataset.filled; await refresh(); fillForm(); setMsg("Your pin was removed."); }
+  catch { setMsg("Couldn't remove your pin. Try again.", true); }
+  finally { b.disabled = false; delete b.dataset.confirm; b.textContent = "Remove my pin"; }
+};
+
+// ---------- boot ----------
+async function boot() {
+  const topo = await (await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json")).json();
+  features = topojson.feature(topo, topo.objects.countries).features.filter(f => f.geometry);
+  for (const f of features) {
+    byName.set(f.properties.name, f);
+    const c = mainCentroid(f); if (c) centroids.set(f.properties.name, { lon: c[0], lat: c[1] });
+  }
+  const sel = $("fCountry");
+  [...byName.keys()].filter(n => !HIDE.has(n)).sort((a, b) => a.localeCompare(b)).forEach(n => sel.append(new Option(n, n)));
+  DEPTS.forEach(d => { $("fDept").append(new Option(d, d)); $("filterDept").append(new Option(d, d)); });
+
+  camera.position.copy(ll2v(DHAKA.lat - 8, DHAKA.lon - 25, 2.9));
+  resize(); rebuild(); requestAnimationFrame(tick);
+
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  if (token) { try { myId = await rpc("my_pin", { p_token: token }); } catch {} fillForm(); }
+  rebuild();
+}
+boot().catch(() => { $("rankEmpty").textContent = "The map couldn't load. Reload the page to try again."; });
+})();
+</script>
+
+</body>
+</html>
