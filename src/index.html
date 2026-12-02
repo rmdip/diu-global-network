@@ -210,7 +210,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 let features = [], byName = new Map(), centroids = new Map();
 let entries = [];               // [{id, ...data}]
 let selected = null;            // country name
-let myId = null, isOwner = false;
+let myId = null, ownedPin = null, isOwner = false;
 
 // ---------- three.js scene ----------
 const stage = $("stage");
@@ -494,7 +494,7 @@ async function refresh() {
 // ---------- form ----------
 const form = $("joinForm"), msg = $("formMsg");
 function setMsg(t, err) { msg.textContent = t; msg.className = "msg" + (err ? " err" : ""); }
-function myEntry() { return entries.find(e => e.id === myId); }
+function myEntry() { return ownedPin || entries.find(e => e.id === myId) || null; }
 function fillForm() {
   const m = myEntry();
   $("joinTitle").textContent = m ? "Your pin" : "Add your pin";
@@ -522,9 +522,11 @@ form.addEventListener("submit", async e => {
   try {
     if (!token) { token = newToken(); try { localStorage.setItem("diu-pin-token", token); } catch {} }
     myId = await rpc("upsert_pin", { p_token: token, p_student_id: "", p_name: name, p_country: country, p_city: $("fCity").value.trim(), p_dept: dept, p_year: yr || null, p_role: $("rStu").checked ? "student" : "alumni", p_what: $("fWhat").value.trim(), p_link: link });
-    form.dataset.filled = myId;
+    ownedPin = await rpc("my_pin", { p_token: token });
+    myId = ownedPin && ownedPin.id ? ownedPin.id : myId;
+    delete form.dataset.filled;
     await refresh();
-    setMsg("Saved. You're on the globe.");
+    setMsg(ownedPin && ownedPin.status === "approved" ? "Saved. You're on the globe." : "Saved. Your pin is pending review and will appear after approval.");
     selected = country; rebuild(); const c = centroids.get(country); if (c) flyTo(c.lat, c.lon);
   } catch (err) {
     setMsg(err && err.status === 400 ? "Some details didn't pass the checks. Look over the fields and try again." : "Couldn't save. Check your connection and try again.", true);
@@ -534,7 +536,7 @@ $("removeBtn").onclick = async () => {
   const b = $("removeBtn");
   if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = "Tap again to remove"; return; }
   b.disabled = true;
-  try { await rpc("delete_pin", { p_token: token }); myId = null; form.reset(); delete form.dataset.filled; await refresh(); fillForm(); setMsg("Your pin was removed."); }
+  try { await rpc("delete_pin", { p_token: token }); myId = null; ownedPin = null; form.reset(); delete form.dataset.filled; await refresh(); fillForm(); setMsg("Your pin was removed."); }
   catch { setMsg("Couldn't remove your pin. Try again.", true); }
   finally { b.disabled = false; delete b.dataset.confirm; b.textContent = "Remove my pin"; }
 };
@@ -557,7 +559,13 @@ async function boot() {
   await refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-  if (token) { try { myId = await rpc("my_pin", { p_token: token }); } catch {} fillForm(); }
+  if (token) {
+    try {
+      ownedPin = await rpc("my_pin", { p_token: token });
+      myId = ownedPin && ownedPin.id ? ownedPin.id : null;
+    } catch { ownedPin = null; myId = null; }
+    fillForm();
+  }
   rebuild();
 }
 boot().catch(() => { $("rankEmpty").textContent = "The map couldn't load. Reload the page to try again."; });
